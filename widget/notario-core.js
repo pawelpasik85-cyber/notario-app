@@ -279,7 +279,7 @@ var LEAVE_TYPES = [
   { code: "UOP", name: "Urlop opieku\u0144czy", hint: "5 dni w roku, bezp\u0142atny \u2014 opieka nad cz\u0142onkiem rodziny", color: "#0ea5e9", unit: "work", limit: 5 },
   { code: "L4", name: "Zwolnienie lekarskie (L4)", hint: "Liczone w dniach kalendarzowych. Przez 33 dni w roku p\u0142aci pracodawca (14 dni po 50. roku \u017Cycia), potem ZUS", color: "#ef4444", unit: "calendar", employerDays: 33 },
   { code: "UM", name: "Urlop macierzy\u0144ski", hint: "20 tygodni przy jednym dziecku", color: "#ec4899", unit: "calendar", limit: 140, total: true },
-  { code: "UR", name: "Urlop rodzicielski", hint: "41 tygodni (43 przy wi\u0119cej ni\u017C jednym dziecku) do podzia\u0142u mi\u0119dzy rodzic\xF3w; z tego 9 tygodni przys\u0142uguje tylko ojcu (URO) i tylko matce", color: "#d946ef", unit: "calendar", limit: 287, total: true },
+  { code: "UR", name: "Urlop rodzicielski", hint: "41 tygodni (43 przy wi\u0119cej ni\u017C jednym dziecku) do podzia\u0142u mi\u0119dzy rodzic\xF3w; z tego po 9 tygodni przys\u0142uguje wy\u0142\u0105cznie ojcu (URO) i wy\u0142\u0105cznie matce", color: "#d946ef", unit: "calendar", limit: 287, total: true },
   { code: "URO", name: "Rodzicielski ojca", hint: "9 tygodni urlopu rodzicielskiego tylko dla ojca (te\u017C nazywane \u201Etacierzy\u0144skim\u201D) \u2014 nie przechodz\u0105 na matk\u0119, przepadaj\u0105, je\u015Bli ojciec ich nie we\u017Amie; do 6. roku \u017Cycia dziecka, w maks. 5 cz\u0119\u015Bciach; wliczane do 41 tygodni; p\u0142atne 70%", color: "#6366f1", unit: "calendar", limit: 63, total: true, partOf: "UR" },
   { code: "UOJ", name: "Urlop ojcowski", hint: "2 tygodnie = 14 dni kalendarzowych (weekendy te\u017C si\u0119 licz\u0105), do uko\u0144czenia przez dziecko 12 miesi\u0119cy; jednorazowo albo w 2 cz\u0119\u015Bciach po tygodniu; p\u0142atny 100%. Potocznie \u201Etacierzy\u0144ski\u201D", color: "#3b82f6", unit: "calendar", limit: 14, total: true },
   { code: "UB", name: "Urlop bezp\u0142atny", hint: "Na wniosek, bez limitu; liczony w dniach kalendarzowych", color: "#64748b", unit: "calendar" }
@@ -450,7 +450,7 @@ function buildSnapshot(input) {
       const sum = leaveSummary(abs, +today.slice(0, 4), cal.leave, today);
       const uw = sum.find((r) => r.type.code === "UW");
       const l4 = sum.find((r) => r.type.code === "L4");
-      info = `Urlop: zosta\u0142o ${uw.left} z ${uw.limit}${l4.used + l4.planned ? ` \xB7 L4: ${l4.used + l4.planned} dni` : ""}`;
+      info = `Urlop: zosta\u0142o ${uw.left} z ${uw.limit}${l4.used + l4.planned ? ` \xB7 L4: ${l4.used + l4.planned} ${l4.used + l4.planned === 1 ? "dzie\u0144" : "dni"}` : ""}`;
       list = abs.filter((o) => o.dueDate >= today).sort((a, b) => a.startDate.localeCompare(b.startDate)).slice(0, 4).map((o) => {
         const ty = LEAVE.get(o.tag);
         return { d: o.startDate < today ? today : o.startDate, t: ty.name, c: ty.color, s: ty.code };
