@@ -127,7 +127,7 @@ function expandOccurrences(item, rule, from, to, limit = 500) {
     if ((startAt != null ? startAt : d) >= to) break;
     const dueAt = addDays(d, length) + dueTime;
     if (dueAt < from) continue;
-    out.push({ key: d, startAt, dueAt });
+    out.push({ key: d, startAt, dueAt, n });
     if (out.length >= limit) break;
   }
   return out;
