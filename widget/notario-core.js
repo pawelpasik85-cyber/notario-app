@@ -305,28 +305,30 @@ function counts(type, date, schedule) {
   if (type.unit === "calendar") return true;
   return schedule ? isScheduledWork(schedule, date) : isWorkday(date);
 }
-function countDays(a, from = "0000-01-01", to = "9999-12-31", schedule) {
-  const type = LEAVE.get(a.tag);
-  if (!type) return 0;
-  let n = 0;
-  const s = a.startDate > from ? a.startDate : from;
-  const e = a.dueDate < to ? a.dueDate : to;
-  for (let d = s; d <= e; d = next(d)) if (counts(type, d, schedule)) n++;
-  return n;
-}
 function leaveSummary(list, year, settings, today) {
-  var _a;
+  var _a, _b;
   const from = `${year}-01-01`;
   const to = `${year}-12-31`;
   const live = list.filter((a) => a.status !== "cancelled");
+  const owner = /* @__PURE__ */ new Map();
+  for (const a of live) for (let d = a.startDate; d <= a.dueDate; d = next(d)) owner.set(d, a);
+  const own = (a, f, t) => {
+    const type = LEAVE.get(a.tag);
+    if (!type) return 0;
+    let n = 0;
+    const s0 = a.startDate > f ? a.startDate : f;
+    const e0 = a.dueDate < t ? a.dueDate : t;
+    for (let d = s0; d <= e0; d = next(d)) if (owner.get(d) === a && counts(type, d, settings == null ? void 0 : settings.schedule)) n++;
+    return n;
+  };
   const rows = /* @__PURE__ */ new Map();
   for (const type of LEAVE_TYPES) {
     let used = 0;
     let planned = 0;
     const [f, t] = type.total ? ["0000-01-01", "9999-12-31"] : [from, to];
     for (const a of live.filter((x) => x.tag === type.code)) {
-      used += countDays(a, f, t < today ? t : today, settings == null ? void 0 : settings.schedule);
-      planned += countDays(a, today > f ? next(today) : f, t, settings == null ? void 0 : settings.schedule);
+      used += own(a, f, t < today ? t : today);
+      planned += own(a, today > f ? next(today) : f, t);
     }
     const limit = type.limit === "uw" ? allowance(settings, year) + carryOf(settings, year) : (_a = type.limit) != null ? _a : null;
     rows.set(type.code, { type, used, planned, limit, left: limit == null ? null : limit - used - planned });
@@ -337,17 +339,18 @@ function leaveSummary(list, year, settings, today) {
     const until = `${year}-09-30`;
     const kinds = live.filter((a) => a.tag === "UW" || a.tag === "U\u017B");
     const doneTo = until < today ? until : today;
-    const usedBy = doneTo >= from ? kinds.reduce((n, a) => n + countDays(a, from, doneTo, settings == null ? void 0 : settings.schedule), 0) : 0;
-    const allBy = kinds.reduce((n, a) => n + countDays(a, from, until, settings == null ? void 0 : settings.schedule), 0);
+    const usedBy = doneTo >= from ? kinds.reduce((n, a) => n + own(a, from, doneTo), 0) : 0;
+    const allBy = kinds.reduce((n, a) => n + own(a, from, until), 0);
     const used = Math.min(carry, usedBy);
     const planned = Math.min(carry - used, allBy - usedBy);
     uwRow.carry = { days: carry, used, planned, left: carry - used - planned, until };
   }
   for (const part of LEAVE_TYPES.filter((t) => t.partOf)) {
     const whole = rows.get(part.partOf);
-    const own = rows.get(part.code);
-    whole.left = whole.left - own.used - own.planned;
-    own.left = Math.min(own.left, Math.max(0, whole.left));
+    const mine = rows.get(part.code);
+    whole.left = whole.left - mine.used - mine.planned;
+    whole.fromParts = ((_b = whole.fromParts) != null ? _b : 0) + mine.used + mine.planned;
+    mine.left = Math.min(mine.left, Math.max(0, whole.left));
   }
   return [...rows.values()];
 }
