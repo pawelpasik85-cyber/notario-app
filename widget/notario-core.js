@@ -44,7 +44,7 @@ var ValidationError = class extends Error {
 
 // src/core/services/recurrence.ts
 var FREQS = ["daily", "weekly", "monthly", "yearly"];
-var MAX_STEPS = 1e4;
+var MAX_STEPS = 4e4;
 function normalizeRecurrence(r) {
   if (r == null) return null;
   if (typeof r !== "object") throw new ValidationError("Nieprawid\u0142owe powtarzanie");
@@ -98,10 +98,9 @@ function* startDays(anchor, rule) {
     const monday = addDays(anchor, -weekdayOf(anchor));
     for (let w = 0; ; w++) {
       const weekStart = addDays(monday, w * 7 * step);
-      for (const d of wd) {
-        const date = addDays(weekStart, d);
-        if (date >= anchor) yield date;
-      }
+      const dates = wd.map((d) => addDays(weekStart, d));
+      if (w === 0 && !dates.includes(anchor)) dates.push(anchor);
+      for (const date of dates.sort()) if (date >= anchor) yield date;
     }
   } else {
     const months = rule.freq === "monthly" ? step : step * 12;
@@ -295,6 +294,14 @@ function allowance(s, year) {
   const v = (_a = s == null ? void 0 : s.years) == null ? void 0 : _a[String(year)];
   return (_b = v != null ? v : s == null ? void 0 : s.uw) != null ? _b : DEFAULT_LEAVE.uw;
 }
+var STRONG = /* @__PURE__ */ new Set(["L4", "UM", "UR", "URO", "UOJ"]);
+function wins(a, b) {
+  var _a, _b;
+  const ra = STRONG.has(String(a.tag)) ? 1 : 0;
+  const rb = STRONG.has(String(b.tag)) ? 1 : 0;
+  if (ra !== rb) return ra > rb;
+  return ((_a = a.createdAt) != null ? _a : "") >= ((_b = b.createdAt) != null ? _b : "");
+}
 var pad5 = (n) => String(n).padStart(2, "0");
 function next(date) {
   const [y, m, d] = date.split("-").map(Number);
@@ -311,7 +318,10 @@ function leaveSummary(list, year, settings, today) {
   const to = `${year}-12-31`;
   const live = list.filter((a) => a.status !== "cancelled");
   const owner = /* @__PURE__ */ new Map();
-  for (const a of live) for (let d = a.startDate; d <= a.dueDate; d = next(d)) owner.set(d, a);
+  for (const a of live) for (let d = a.startDate; d <= a.dueDate; d = next(d)) {
+    const cur = owner.get(d);
+    if (!cur || wins(a, cur)) owner.set(d, a);
+  }
   const own = (a, f, t) => {
     const type = LEAVE.get(a.tag);
     if (!type) return 0;
@@ -391,6 +401,8 @@ function eachDay(from, to, lo, hi, fn) {
 var plural = (n, one, few, many) => n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;
 function buildSnapshot(input) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+  const en = input.lang === "en";
+  const UNTITLED = en ? "Untitled" : "Bez tytu\u0142u";
   const { today } = input;
   const { lo, hi } = widgetRange(today);
   const off = daysOffBetween(lo, hi).map((h) => h.date);
@@ -406,7 +418,7 @@ function buildSnapshot(input) {
     const at = (_b = e.start) != null ? _b : e.due;
     eachDay(first, e.due.slice(0, 10), lo, hi, (d) => {
       push(mainDays, d, { c: e.color });
-      add(mainList, d, { t: e.title || "Bez tytu\u0142u", c: e.color, time: d === first && at.length > 10 ? at.slice(11, 16) : void 0, s: e.type === "task" ? "zadanie" : void 0 });
+      add(mainList, d, { t: e.title || UNTITLED, c: e.color, time: d === first && at.length > 10 ? at.slice(11, 16) : void 0, s: e.type === "task" ? en ? "task" : "zadanie" : void 0 });
     });
   }
   const todayTasks = input.main.filter((e) => e.type === "task" && !e.done && e.due.slice(0, 10) === today).length;
@@ -417,17 +429,17 @@ function buildSnapshot(input) {
   }).slice(0, 4).map((e) => {
     var _a2;
     const at = (_a2 = e.start) != null ? _a2 : e.due;
-    return { d: at.slice(0, 10) < today ? today : at.slice(0, 10), time: at.length > 10 ? at.slice(11, 16) : void 0, t: e.title || "Bez tytu\u0142u", c: e.color };
+    return { d: at.slice(0, 10) < today ? today : at.slice(0, 10), time: at.length > 10 ? at.slice(11, 16) : void 0, t: e.title || UNTITLED, c: e.color };
   });
   const pages = [{
     id: "main",
-    name: "Kalendarz",
+    name: en ? "Calendar" : "Kalendarz",
     icon: "\u{1F4C5}",
     color: "#7c5cff",
     kind: "main",
     days: mainDays,
     off,
-    info: todayTasks ? `Dzi\u015B ${todayTasks} ${plural(todayTasks, "zadanie", "zadania", "zada\u0144")}` : "Dzi\u015B bez zada\u0144",
+    info: en ? todayTasks ? `Today: ${todayTasks} task${todayTasks === 1 ? "" : "s"}` : "No tasks today" : todayTasks ? `Dzi\u015B ${todayTasks} ${plural(todayTasks, "zadanie", "zadania", "zada\u0144")}` : "Dzi\u015B bez zada\u0144",
     next: next2,
     list: mainList
   }];
@@ -482,7 +494,7 @@ function buildSnapshot(input) {
         const c = isLate(o) ? "#ef4444" : (_h = (_g = STATUS_COLOR[o.status]) != null ? _g : cal.color) != null ? _h : "#f97316";
         eachDay(o.startDate, end, lo, hi, (d) => {
           push(days, d, { c });
-          const s = d === o.dueDate ? "termin" : d === o.shipDate ? "wysy\u0142ka" : d === o.startDate ? "start" : d > o.dueDate ? "do wysy\u0142ki" : "w toku";
+          const s = en ? d === o.dueDate ? "due" : d === o.shipDate ? "shipping" : d === o.startDate ? "start" : d > o.dueDate ? "to ship" : "in progress" : d === o.dueDate ? "termin" : d === o.shipDate ? "wysy\u0142ka" : d === o.startDate ? "start" : d > o.dueDate ? "do wysy\u0142ki" : "w toku";
           add(dayList, d, { t: `${o.tag ? `${o.tag}: ` : ""}${o.title}`, c, s });
         });
       }
@@ -502,13 +514,14 @@ function buildSnapshot(input) {
   }
   return { v: 1, made: ((_k = input.now) != null ? _k : /* @__PURE__ */ new Date()).toISOString(), today, pages, tasks: (_m = input.tasks) != null ? _m : tasksOf(input.main, today, (_l = input.now) != null ? _l : /* @__PURE__ */ new Date()) };
 }
-function tasksOf(main, today, now) {
+function tasksOf(main, today, now, lang = "pl") {
+  const UNTITLED = lang === "en" ? "Untitled" : "Bez tytu\u0142u";
   const nowLocal = `${today}T${pad6(now.getHours())}:${pad6(now.getMinutes())}`;
   const tasks = main.filter((e) => e.type === "task" && !e.pay);
   const late = (e) => !e.done && (e.due.length > 10 ? e.due < nowLocal : e.due < today);
   const todays = tasks.filter((e) => e.due.slice(0, 10) === today && !late(e)).sort((a, b) => Number(a.done) - Number(b.done) || (a.due.length > 10 ? a.due : `${a.due}T99`).localeCompare(b.due.length > 10 ? b.due : `${b.due}T99`));
   const overdue = tasks.filter(late).sort((a, b) => a.due.localeCompare(b.due));
-  const map = (e) => ({ t: e.title || "Bez tytu\u0142u", c: e.color, time: e.due.length > 10 ? e.due.slice(11, 16) : void 0, done: e.done || void 0, d: e.due.slice(0, 10), pay: e.pay || void 0 });
+  const map = (e) => ({ t: e.title || UNTITLED, c: e.color, time: e.due.length > 10 ? e.due.slice(11, 16) : void 0, done: e.done || void 0, d: e.due.slice(0, 10), pay: e.pay || void 0 });
   return { today: todays.slice(0, 20).map(map), overdue: overdue.slice(-20).map(map) };
 }
 
