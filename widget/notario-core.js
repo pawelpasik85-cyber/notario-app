@@ -400,7 +400,7 @@ function eachDay(from, to, lo, hi, fn) {
 }
 var plural = (n, one, few, many) => n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;
 function buildSnapshot(input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
   const en = input.lang === "en";
   const UNTITLED = en ? "Untitled" : "Bez tytu\u0142u";
   const { today } = input;
@@ -512,7 +512,7 @@ function buildSnapshot(input) {
     }
     pages.push({ id: cal.id, name: cal.name, icon: (_i = cal.icon) != null ? _i : "\u2B50", color: (_j = cal.color) != null ? _j : "#f97316", kind, days, off, info, next: list, list: dayList, ...bars ? { bars } : {} });
   }
-  return { v: 1, made: ((_k = input.now) != null ? _k : /* @__PURE__ */ new Date()).toISOString(), today, pages, tasks: (_m = input.tasks) != null ? _m : tasksOf(input.main, today, (_l = input.now) != null ? _l : /* @__PURE__ */ new Date()) };
+  return { v: 1, made: ((_k = input.now) != null ? _k : /* @__PURE__ */ new Date()).toISOString(), today, pages, tasks: (_m = input.tasks) != null ? _m : tasksOf(input.main, today, (_l = input.now) != null ? _l : /* @__PURE__ */ new Date(), input.lang), lang: (_n = input.lang) != null ? _n : "pl" };
 }
 function tasksOf(main, today, now, lang = "pl") {
   const UNTITLED = lang === "en" ? "Untitled" : "Bez tytu\u0142u";
