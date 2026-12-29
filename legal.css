@@ -22,3 +22,4 @@ footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line);
   :root { color-scheme: light; --bg: #f7f7fb; --card: #fff; --line: rgba(0,0,0,.1); --text: #161a24; --muted: #5d6576; }
   p, li { color: #2a3040; } th { color: #000; } a { color: #6d28d9; }
 }
+footer span { flex-basis: 100%; }
