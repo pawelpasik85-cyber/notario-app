@@ -15,6 +15,7 @@ a { color: #c4b5fd; }
 ol, ul { padding-left: 22px; }
 li { margin: 4px 0; }
 table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+@media (max-width: 480px) { table { display: block; overflow-x: auto; font-size: 13px; } th, td { overflow-wrap: anywhere; } }
 th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
 th { color: #fff; font-weight: 600; }
 footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
